@@ -165,6 +165,18 @@ CAT     arch/arm64/boot/Image.gz-dtb
 - 本内核基于 LineageOS 22.2 4.9.337 官方树；不保证与其它 ROM、其它设备或其它内核版本兼容。
 - 刷机有变砖风险，请先备份 `boot` 分区并确保有可恢复的 fastboot/橙狐环境。
 
+## 许可证 / License
+
+本仓库原创的构建流水线、脚本、补丁整理与文档采用 **GNU General Public License v2.0 only**：
+
+```text
+SPDX-License-Identifier: GPL-2.0-only
+```
+
+完整许可条款见 [LICENSE](LICENSE)。
+
+选择 GPL-2.0-only 是为了与 Linux 4.9 / LineageOS 内核及其衍生改动的许可证保持一致。构建过程中拉取的第三方组件（SukiSU Nova、SUSFS、AnyKernel3、Android Clang 工具链等）仍归各自原作者所有，并遵循各自的原始许可；本仓库不对这些第三方组件重新授权。
+
 ## 致谢 / 参考
 
 - [LineageOS/android_kernel_xiaomi_sdm845](https://github.com/LineageOS/android_kernel_xiaomi_sdm845) — 官方 4.9.337 基线
