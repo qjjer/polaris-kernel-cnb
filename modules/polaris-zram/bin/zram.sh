@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# Polaris ZRAM v0.1.0
+# Polaris ZRAM v0.1.1
 # Configures and starts zram0 (LZ4) on every boot for Xiaomi MIX 2S (polaris).
 # Kernel requirement: CONFIG_ZRAM=y, CONFIG_CRYPTO_LZ4=y (present in v1.0.0 kernel).
 
@@ -11,9 +11,9 @@ export PATH
 
 MODE="${1:-setup}"
 case "$MODE" in
-    setup|ensure|tune|manual|status) ;;
+    setup|ensure|tune|manual|status|action) ;;
     *)
-        echo "usage: $0 [setup|ensure|tune|manual|status]" >&2
+        echo "usage: $0 [setup|ensure|tune|manual|status|action]" >&2
         exit 2
         ;;
 esac
@@ -152,6 +152,8 @@ configure_zram() {
     _force=$1
     _desired=$((ZRAM_SIZE_MB * 1024 * 1024))
 
+    log "configure start: sysfs=$([ -d "$SYS" ] && echo present || echo missing), target=${ZRAM_SIZE_MB} MB / $COMP_ALGORITHM / force=$_force"
+
     if [ ! -d "$SYS" ]; then
         log "zram0 sysfs not ready, trying modprobe..."
         modprobe zram num_devices=1 >/dev/null 2>&1 || true
@@ -252,10 +254,32 @@ print_status() {
         log "FAIL: $SYS missing"
     fi
     log "vm.swappiness: $(cat /proc/sys/vm/swappiness 2>/dev/null || echo '?')"
+    log "devices: $(ls -l /dev/block/zram0 /dev/zram0 2>/dev/null | tr '\n' ' ')"
     log "--- /proc/swaps ---"
     cat /proc/swaps 2>/dev/null
     cat /proc/swaps >> "$SUMMARY" 2>/dev/null || true
     log "logs: $LOG_DIR"
+}
+
+show_recent_boot_logs() {
+    _shown=0
+    echo "----- recent boot-stage logs (setup / ensure / tune) -----"
+    # shellcheck disable=SC2045
+    for _d in $(ls -1dt "$LOG_DIR"/* 2>/dev/null); do
+        [ -d "$_d" ] || continue
+        case "$_d" in
+            *-setup-*|*-ensure-*|*-tune-*) ;;
+            *) continue ;;
+        esac
+        [ "$_d" = "$RUN_DIR" ] && continue
+        echo "--- $_d/summary.log ---"
+        cat "$_d/summary.log" 2>/dev/null
+        _shown=$((_shown + 1))
+        [ "$_shown" -ge 3 ] && break
+    done
+    if [ "$_shown" -eq 0 ]; then
+        echo "(no boot-stage logs found: post-fs-data/service/boot-completed did not run, or logs are missing)"
+    fi
 }
 
 rc=0
@@ -279,8 +303,16 @@ case "$MODE" in
     manual)
         configure_zram 1 || rc=1
         ;;
+    action)
+        configure_zram 1 || rc=1
+        print_status
+        if [ "$rc" -ne 0 ]; then
+            show_recent_boot_logs
+        fi
+        ;;
     status)
         print_status
+        show_recent_boot_logs
         ;;
 esac
 

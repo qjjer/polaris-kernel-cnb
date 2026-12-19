@@ -23,7 +23,7 @@ SWAP_PRIORITY=100
 
 ## 安装
 
-1. 下载 `polaris-zram-v0.1.0.zip`。
+1. 下载 `polaris-zram-v0.1.1.zip`。
 2. SukiSU Nova 管理器 → 模块 → 从本地安装，选择 ZIP。
 3. 重启。
 
@@ -72,21 +72,24 @@ su -c 'sh /data/adb/modules/polaris-zram/bin/zram.sh manual'
 | `FORCE_RECONFIG` | `1` | 1 = 早期发现容量/算法不同则重建；0 = 只配置未启用的 zram |
 | `KEEP_LOGS` | `15` | 保留最近多少次运行日志 |
 
-## 手动查看/测试
+## Action 按钮与手动操作
 
-管理器模块的 **Action** 按钮（或 root 终端）：
+从 **v0.1.1** 起，管理器模块的 **Action** 按钮会**立即应用配置**（启用或重建 zram0），然后显示状态；如果失败，还会附带最近 3 次开机阶段（`setup`/`ensure`/`tune`）的日志，方便直接看出失败在哪一步。
+
+只想查看状态、不改动 zram 时用：
 
 ```bash
 su -c 'sh /data/adb/modules/polaris-zram/bin/zram.sh status'
 ```
 
-会显示：
+它会显示：
 
 - zram0 的 `disksize` 与压缩算法（应为 `[lz4]`）
 - `/proc/swaps`
 - `vm.swappiness`
 - `mm_stat`（已用内存、压缩率等，启用后才有意义）
-- 日志路径
+- 设备节点 `/dev/block/zram0` 是否存在
+- 日志路径，以及最近开机阶段日志的摘要
 
 系统自带查看：
 
@@ -96,7 +99,20 @@ adb shell cat /sys/block/zram0/comp_algorithm
 adb shell cat /sys/block/zram0/disksize
 ```
 
-日志保存在 `/data/adb/polaris-zram/logs/<时间>-<setup|ensure|tune|manual|status>-<pid>/summary.log`，默认保留最近 15 次。
+日志保存在 `/data/adb/polaris-zram/logs/<时间>-<setup|ensure|tune|manual|status|action>-<pid>/summary.log`，默认保留最近 15 次。
+
+## 第一次没生效？
+
+`Action` 在 v0.1.0 里只是“查看状态”，不会真正配置 zram；如果你当时看到 `zram0 disksize: 0 bytes (0 MB)`、`/proc/swaps` 只有表头，说明还没有执行过配置。请升级到 **v0.1.1** 后点一次 Action，或直接重启（开机脚本会自动配置）。
+
+如果重启后仍然 `disksize=0`：
+
+1. 确认模块在 SukiSU 里已启用，且当前是带 root 的自定义 boot；安装/更新模块后要用**系统自带重启**，不要用软重启。
+2. 点 Action 查看 `summary.log` 里的 `FAIL:` 行并发出来；常见是 `/dev/block/zram0` 设备节点问题、`mknod`/SELinux 限制、`mkswap`/`swapon` 失败或另一个 swap 模块占用。
+3. 也可以在 root 终端抓：
+   ```bash
+   su -c 'ls -l /dev/block/zram0 /dev/zram0; cat /proc/swaps; dmesg | grep -iE "zram|avc.*denied" | tail -40'
+   ```
 
 ## 卸载
 
