@@ -37,14 +37,14 @@ sha256sum -c polaris-lineage-22.2-kernel-sukisu-nova-susfs.zip.sha256
 
 ## 配套模块：Polaris ZRAM
 
-[Polaris ZRAM v0.1.1](https://github.com/qjjer/polaris-kernel-cnb/releases/tag/zram-v0.1.1) 在**每次开机时自动配置并启动 `zram0`（LZ4 + swap）**，源码见 [modules/polaris-zram](modules/polaris-zram/README.md)：
+[Polaris ZRAM v0.1.2](https://github.com/qjjer/polaris-kernel-cnb/releases/tag/zram-v0.1.2) 在**每次开机时自动配置并启动 `zram0`（LZ4 + swap）**，源码见 [modules/polaris-zram](modules/polaris-zram/README.md)：
 
 - 默认面向 **6+128 版本**：`ZRAM_SIZE_MB=2048`、`lz4`、`swappiness=100`、swap 优先级 `100`；8GB 版本可改 3072–4096；
 - 内核已内建 `CONFIG_ZRAM=y` + `CONFIG_CRYPTO_LZ4=y`，模块不需要额外 `.ko`，只负责每次启动时设置 `comp_algorithm` / `disksize`、`mkswap`、`swapon`；
-- 可在 `/data/adb/polaris-zram/config` 改容量/压缩算法/swappiness；v0.1.1 的 Action 按钮会立即应用配置并显示状态/失败日志（v0.1.0 的 Action 只是查看状态）；
+- 可在 `/data/adb/polaris-zram/config` 改容量/压缩算法/swappiness；Action 按钮会立即应用配置并显示状态/失败日志；v0.1.2 修复了 `disksize` 在 Android mksh 32 位算术下溢出为负数的问题；
 - 这是 ZRAM 模块，**不是放宽温控模块**，不会修改 CPU/GPU 频点或温控阈值。
 
-安装包：`polaris-zram-v0.1.1.zip`（见对应 Release 资产）。
+安装包：`polaris-zram-v0.1.2.zip`（见对应 Release 资产）。
 
 ## 特性
 

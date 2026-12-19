@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# Polaris ZRAM v0.1.1
+# Polaris ZRAM v0.1.2
 # Configures and starts zram0 (LZ4) on every boot for Xiaomi MIX 2S (polaris).
 # Kernel requirement: CONFIG_ZRAM=y, CONFIG_CRYPTO_LZ4=y (present in v1.0.0 kernel).
 
@@ -90,6 +90,71 @@ read_uint() {
     esac
 }
 
+# Android's /system/bin/sh (mksh) uses 32-bit signed shell arithmetic on this
+# device: 2048 * 1048576 overflows to -2147483648. Compute the byte value with
+# decimal-string doubling (x2, 20 times = x1048576) instead of shell math.
+reverse_str() {
+    _in=$1
+    _rev=""
+    while [ -n "$_in" ]; do
+        _ch=${_in%"${_in#?}"}
+        _in=${_in#?}
+        _rev="$_ch$_rev"
+    done
+    echo "$_rev"
+}
+
+mb_to_bytes() {
+    _digits=$1
+    _n=0
+    while [ "$_n" -lt 20 ]; do
+        _rev=$(reverse_str "$_digits")
+        _carry=0
+        _out=""
+        while [ -n "$_rev" ]; do
+            _ch=${_rev%"${_rev#?}"}
+            _rev=${_rev#?}
+            _v=$((_ch * 2 + _carry))
+            _out="$_out$((_v % 10))"
+            _carry=$((_v / 10))
+        done
+        if [ "$_carry" -gt 0 ]; then
+            _out="$_out$_carry"
+        fi
+        _digits=$(reverse_str "$_out")
+        _n=$((_n + 1))
+    done
+    echo "$_digits"
+}
+
+halve_str() {
+    _rest=$1
+    _out=""
+    _carry=0
+    while [ -n "$_rest" ]; do
+        _ch=${_rest%"${_rest#?}"}
+        _rest=${_rest#?}
+        _v=$((_carry * 10 + _ch))
+        _out="$_out$((_v / 2))"
+        _carry=$((_v % 2))
+    done
+    while [ "${_out#0}" != "$_out" ]; do
+        _out=${_out#0}
+    done
+    [ -z "$_out" ] && _out=0
+    echo "$_out"
+}
+
+bytes_to_mb() {
+    _b=$1
+    _n=0
+    while [ "$_n" -lt 20 ]; do
+        _b=$(halve_str "$_b")
+        _n=$((_n + 1))
+    done
+    echo "$_b"
+}
+
 algo_ok() {
     grep -q "\[$COMP_ALGORITHM\]" "$SYS/comp_algorithm" 2>/dev/null
 }
@@ -150,7 +215,7 @@ rotate_logs() {
 
 configure_zram() {
     _force=$1
-    _desired=$((ZRAM_SIZE_MB * 1024 * 1024))
+    _desired=$(mb_to_bytes "$ZRAM_SIZE_MB")
 
     log "configure start: sysfs=$([ -d "$SYS" ] && echo present || echo missing), target=${ZRAM_SIZE_MB} MB / $COMP_ALGORITHM / force=$_force"
 
@@ -177,12 +242,12 @@ configure_zram() {
             return 0
         fi
         if [ "$_force" != "1" ]; then
-            log "zram0 already active with different config: size=$((_cur_size / 1048576)) MB, desired=${ZRAM_SIZE_MB} MB, algorithm=$(cat "$SYS/comp_algorithm" 2>/dev/null)"
+            log "zram0 already active with different config: size=${_cur_size} bytes, desired=${ZRAM_SIZE_MB} MB (${_desired} bytes), algorithm=$(cat "$SYS/comp_algorithm" 2>/dev/null)"
             log "leaving existing zram0 untouched (FORCE_RECONFIG=$FORCE_RECONFIG; ensure mode never resets active swap)"
             apply_swappiness || true
             return 0
         fi
-        log "reconfiguring active zram0: size=$((_cur_size / 1048576)) MB -> ${ZRAM_SIZE_MB} MB"
+        log "reconfiguring active zram0: size=${_cur_size} bytes -> ${ZRAM_SIZE_MB} MB (${_desired} bytes)"
         if ! "$SWAPOFF" "$ZRAM_DEV" > "$RUN_DIR/swapoff.log" 2>&1; then
             log "FAIL: swapoff $ZRAM_DEV failed; refusing to reset active swap"
             cat "$RUN_DIR/swapoff.log" >> "$SUMMARY" 2>/dev/null || true
@@ -191,7 +256,7 @@ configure_zram() {
         _cur_size=$(read_uint "$SYS/disksize")
     fi
 
-    if [ "$_cur_size" -gt 0 ]; then
+    if [ "$_cur_size" != "0" ]; then
         if ! echo 1 > "$SYS/reset" 2>"$RUN_DIR/reset.err"; then
             log "FAIL: zram0 reset failed: $(cat "$RUN_DIR/reset.err" 2>/dev/null)"
             return 1
@@ -244,7 +309,8 @@ print_status() {
     log "config: size=${ZRAM_SIZE_MB} MB, algorithm=${COMP_ALGORITHM}, swappiness=${SWAPPINESS}, priority=${SWAP_PRIORITY}, force_reconfig=${FORCE_RECONFIG}"
     if [ -d "$SYS" ]; then
         _cur=$(read_uint "$SYS/disksize")
-        log "zram0 disksize: ${_cur} bytes ($((_cur / 1048576)) MB)"
+        _cur_mb=$(bytes_to_mb "$_cur")
+        log "zram0 disksize: ${_cur} bytes (${_cur_mb} MB)"
         log "comp_algorithm: $(cat "$SYS/comp_algorithm" 2>/dev/null)"
         _mm=$(cat "$SYS/mm_stat" 2>/dev/null || true)
         if [ -n "$_mm" ]; then

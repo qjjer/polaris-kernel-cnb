@@ -23,7 +23,7 @@ SWAP_PRIORITY=100
 
 ## 安装
 
-1. 下载 `polaris-zram-v0.1.1.zip`。
+1. 下载 `polaris-zram-v0.1.2.zip`。
 2. SukiSU Nova 管理器 → 模块 → 从本地安装，选择 ZIP。
 3. 重启。
 
@@ -101,9 +101,13 @@ adb shell cat /sys/block/zram0/disksize
 
 日志保存在 `/data/adb/polaris-zram/logs/<时间>-<setup|ensure|tune|manual|status|action>-<pid>/summary.log`，默认保留最近 15 次。
 
-## 第一次没生效？
+## 版本修复记录 / 第一次没生效？
 
-`Action` 在 v0.1.0 里只是“查看状态”，不会真正配置 zram；如果你当时看到 `zram0 disksize: 0 bytes (0 MB)`、`/proc/swaps` 只有表头，说明还没有执行过配置。请升级到 **v0.1.1** 后点一次 Action，或直接重启（开机脚本会自动配置）。
+- **v0.1.2（当前）**：修复 Android `/system/bin/sh`（mksh）**32 位有符号算术溢出**。`2048 * 1024 * 1024 = 2147483648` 超出 32 位上限，变成 `-2147483648`，导致 `FAIL: cannot write disksize=-2147483648`。现在用十进制字符串倍增计算字节数，2048/3072/4096 MB 都不会溢出。如果你在日志里看到这个负数错误，直接升级 v0.1.2。
+- **v0.1.1**：Action 按钮从“只查看状态”改为“立即应用配置并显示状态/最近开机日志”。
+- **v0.1.0**：首个版本；Action 只是只读状态，不会真正配置 zram。
+
+如果你在 v0.1.0 看到 `zram0 disksize: 0 bytes (0 MB)`、`/proc/swaps` 只有表头，说明还没有执行过配置。请升级到 **v0.1.2** 后点一次 Action，或直接重启（开机脚本会自动配置）。
 
 如果重启后仍然 `disksize=0`：
 

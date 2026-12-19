@@ -1,6 +1,6 @@
 id=polaris-zram
 name=Polaris ZRAM
-version=v0.1.1
-versionCode=2
+version=v0.1.2
+versionCode=3
 author=qjjer
 description=Start zram0 with LZ4 swap on every boot for Xiaomi MIX 2S (polaris), 6+128 variant by default (2048 MB zram, swappiness 100).
