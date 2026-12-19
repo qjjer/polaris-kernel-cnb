@@ -1,0 +1,44 @@
+main:
+  push:
+    - name: polaris-lineage-22.2-kernel-sukisu-nova-susfs
+      runner:
+        cpus: 8
+        tags: cnb:arch:amd64
+      docker:
+        image: ubuntu:22.04
+      imports: https://cnb.cool/qjjer/cnb-secrets/-/blob/main/secrets.yml
+      env:
+        KERNEL_REPO: "https://github.com/qjjer/android_kernel_xiaomi_sdm845.git"
+        KERNEL_BRANCH: "polaris-sukisu-nova-susfs"
+        KERNEL_BASE_COMMIT: "b6fde6a2f450b5bac9a3db05b3cae3aa835be608"
+        KERNEL_TARGET_COMMIT: "7663113dde0cba83874a0bf2d2cd7724ea735438"
+        KSU_REPO: "https://github.com/SukiSU-Nova/SukiSU-Nova.git"
+        KSU_COMMIT: "5a3ec4145059ed2c4f22c70a16a28a616e104c33"
+        ANYKERNEL3_REPO: "https://github.com/osm0sis/AnyKernel3.git"
+        ANYKERNEL3_COMMIT: "41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1"
+        CLANG_URL: "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android16-release/clang-r547379.tar.gz"
+        MAKE_JOBS: "6"
+        ZIP_NAME: "polaris-lineage-22.2-kernel-sukisu-nova-susfs.zip"
+      stages:
+        - name: 00 install build dependencies
+          script: bash scripts/00_install_deps.sh
+        - name: 01 sync polaris kernel source
+          script: bash scripts/01_sync_kernel_source.sh
+        - name: 02 sync Clang and AnyKernel3
+          script: bash scripts/02_sync_toolchain_anykernel.sh
+        - name: 03 wire pinned SukiSU Nova builtin-new
+          script: bash scripts/03_integrate_sukisu_nova.sh
+        - name: 04 prepare and verify defconfig
+          script: bash scripts/04_prepare_defconfig.sh
+        - name: 05 build kernel Image.gz-dtb (8 cpus / 16 GiB, -j6)
+          timeout: 2h
+          script: bash scripts/05_build_kernel.sh
+        - name: 06 package AnyKernel3 for OrangeFox
+          script: bash scripts/06_package_anykernel3.sh
+        - name: upload flashable ZIP and checksum
+          image: cnbcool/attachments:latest
+          settings:
+            type: UPLOAD
+            attachments:
+              - work/dist/polaris-lineage-22.2-kernel-sukisu-nova-susfs.zip
+              - work/dist/polaris-lineage-22.2-kernel-sukisu-nova-susfs.zip.sha256
