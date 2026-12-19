@@ -1,0 +1,26 @@
+# Polaris ZRAM configuration.
+# Copied to /data/adb/polaris-zram/config on first run.
+# Edit the copy in /data/adb/polaris-zram/config; changes apply on the next boot
+# (or run: su -c 'sh /data/adb/modules/polaris-zram/bin/zram.sh manual').
+
+# Uncompressed ZRAM capacity in MB.
+# 6GB RAM (6+128 variant): 2048 is a balanced default; 3072/4096 is more aggressive.
+# 8GB RAM variant: 3072-4096 is reasonable.
+ZRAM_SIZE_MB=2048
+
+# Compressor. This kernel has CONFIG_CRYPTO_LZ4=y and zram default "lz4".
+COMP_ALGORITHM=lz4
+
+# vm.swappiness written after enabling zram (ROM init also uses 100).
+SWAPPINESS=100
+
+# Swap priority. Higher than a stock swapfile, so zram is preferred.
+SWAP_PRIORITY=100
+
+# 1 = at early boot, if zram0 is already active with a different size/algorithm,
+#     swapoff + reset + reconfigure it to the values above.
+# 0 = never disturb an already-active zram0; only configure it if it is inactive.
+FORCE_RECONFIG=1
+
+# Number of run logs to keep under /data/adb/polaris-zram/logs.
+KEEP_LOGS=15
