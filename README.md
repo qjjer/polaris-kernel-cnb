@@ -2,6 +2,8 @@
 
 **SukiSU Nova + SUSFS · Linux 4.9.337 · ZRAM 默认 LZ4 · 橙狐可刷 AnyKernel3 ZIP**
 
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
+
 本仓库是小米 MIX 2S（`polaris`）LineageOS 22.2（Android 15）内核的 **CNB 云编译流水线、构建脚本、构建记录与发布产物**。只编译内核，不编译整棵系统镜像。
 
 > 当前状态：CNB 流水线全部阶段成功；用户反馈真机橙狐刷入成功（2026-12-19）。
