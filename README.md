@@ -185,3 +185,7 @@ SPDX-License-Identifier: GPL-2.0-only
 - [Coconutat/android_kernel_xiaomi_sdm845](https://github.com/Coconutat/android_kernel_xiaomi_sdm845) — 4.9 SUSFS v2.4.0 源码适配供体
 - [osm0sis/AnyKernel3](https://github.com/osm0sis/AnyKernel3) — 打包模板
 - [huangdihd](https://github.com/huangdihd) — 4.9 参考构建配置
+
+---
+
+**禁止倒卖，倒卖的是狗。**
