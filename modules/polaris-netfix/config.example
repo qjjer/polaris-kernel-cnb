@@ -1,0 +1,27 @@
+# Polaris NetFix configuration.
+# This file is copied to /data/adb/polaris-netfix/config on first run.
+# Edit the copy in /data/adb/polaris-netfix/config; changes apply on the next run.
+
+# 1 = attempt automatic recovery when WiFi is connected but the internet probe fails.
+AUTO_FIX=1
+
+# 1 = if WiFi off/on does not recover the internet, try an airplane-mode off/on cycle.
+ALLOW_AIRPLANE_TOGGLE=1
+
+# Seconds to wait after boot_completed for the network to come up normally.
+STARTUP_WAIT=25
+
+# Seconds to wait for internet after toggling WiFi off/on.
+WIFI_RECOVER_WAIT=20
+
+# Seconds to wait for internet after toggling airplane mode off/on.
+AIRPLANE_RECOVER_WAIT=25
+
+# Keep only the newest N run directories under /data/adb/polaris-netfix/logs.
+MAX_LOGS=5
+
+# Public IP probes (ICMP). Any successful probe means internet is considered up.
+PING_TARGETS="223.5.5.5 119.29.29.29"
+
+# HTTP fallback probes, used only if ICMP probes all fail.
+HTTP_URLS="http://connectivitycheck.gstatic.com/generate_204 http://www.baidu.com/"

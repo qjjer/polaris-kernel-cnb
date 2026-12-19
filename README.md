@@ -24,6 +24,17 @@ sha256sum -c polaris-lineage-22.2-kernel-sukisu-nova-susfs.zip.sha256
 
 **刷入提醒：** 先用橙狐（OrangeFox）备份当前 `boot` 分区；ZIP 刷入的是 boot 分区内核。刷机风险自负。
 
+## 配套模块：Polaris NetFix
+
+[Polaris NetFix v0.1.0](https://github.com/qjjer/polaris-kernel-cnb/releases/tag/netfix-v0.1.0) 是针对“重启后 WiFi 已连接但整机无互联网”的 SukiSU/KernelSU 诊断 + 分阶段自愈模块，源码见 [modules/polaris-netfix](modules/polaris-netfix/README.md)：
+
+- 开机后若 WiFi 已连接但公网探针全部失败，先保存 `logcat`、`dmesg`、路由、`dumpsys wifi/connectivity`、模块列表等现场；
+- 随后尝试 WiFi 开关，仍失败再尝试飞行模式开关；**不会自动重启设备**；
+- 正常情况下不做任何操作；也可以点管理器里的 **Action** 手动触发；
+- 这是临时自愈/诊断工具，不是已证实的根因修复；如果恢复失败，日志会保留在 `/data/adb/polaris-netfix/logs/` 供继续定位。
+
+安装包：`polaris-netfix-v0.1.0.zip`（见对应 Release 资产）。
+
 ## 特性
 
 - **设备**：Xiaomi MIX 2S，代号 `polaris`（sdm845）
@@ -52,6 +63,7 @@ sha256sum -c polaris-lineage-22.2-kernel-sukisu-nova-susfs.zip.sha256
 │   ├── 05_build_kernel.sh         # make -j6 编译并校验新生成的 Image.gz-dtb
 │   ├── 06_package_anykernel3.sh   # 修改并校验 AnyKernel3 配置、打包、生成 sha256
 │   └── patches/                   # 与 fork 三个内核提交等价的补丁（审计/重放用）
+├── modules/polaris-netfix/        # 重启后无网诊断 + WiFi/飞行模式分阶段恢复模块
 └── docs/
     ├── BUILD-REPORT.md            # 本次成功构建的完整记录与校验结果
     └── BUILD-LOG-EXCERPT.md       # CNB 阶段状态与关键日志摘录

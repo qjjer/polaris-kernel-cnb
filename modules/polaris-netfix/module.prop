@@ -1,0 +1,6 @@
+id=polaris-netfix
+name=Polaris NetFix
+version=v0.1.0
+versionCode=1
+author=qjjer
+description=Boot-time network diagnostic + staged recovery for polaris (WiFi toggle -> airplane toggle). Logs failures to /data/adb/polaris-netfix/logs.
