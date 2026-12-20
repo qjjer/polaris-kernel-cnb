@@ -15,7 +15,8 @@
 | 产物 | 大小 | SHA-256 |
 |---|---:|---|
 | `polaris-lineage-22.2-kernel-sukisu-nova-susfs.zip` | 19,436,474 bytes | `91799eb954b4c974678165091bdca48281e53cdd89f44a7ab3a8a78ca5f552f9` |
-| `polaris-lineage-22.2-kernel-sukisu-nova-susfs-pps.zip`（PPS 9V 变体，自动选档） | 19,437,320 bytes | `903d6f9579e58cf0b296dcb32dc24e8a404e3175aad0163069de20133fba279f` |
+| `polaris-lineage-22.2-kernel-sukisu-nova-susfs-pps-2a-gf28ddee.zip`（**当前推荐**：9V/2A 自动选档） | 19,435,345 bytes | `8bef0a2f069bde54dbe1b4d24cadc0c5a233450a18797dd7aa81f2e6de211aa8` |
+| `polaris-lineage-22.2-kernel-sukisu-nova-susfs-pps.zip`（旧：9V/3A 自动选档） | 19,437,320 bytes | `903d6f9579e58cf0b296dcb32dc24e8a404e3175aad0163069de20133fba279f` |
 
 下载后校验：
 
@@ -27,16 +28,17 @@ sha256sum -c polaris-lineage-22.2-kernel-sukisu-nova-susfs.zip.sha256
 
 ## PPS 9V 内核变体（自动选档，不依赖模块）
 
-在原 `v1.0.0` 内核基础上，分支 `polaris-sukisu-nova-pps` 增加了两个提交：
+在原 `v1.0.0` 内核基础上，分支 `polaris-sukisu-nova-pps` 增加了三个提交：
 
 1. `0194f9f21c97`：把 `drivers/usb/pd/policy_engine.c` 的 `MAX_ALLOWED_APDO_UV` 从 5.8V 提高到 9V；
 2. `3909d6d0c7dc`：在首次 `Source_Capabilities` 评估后自动选档——优先请求 **固定 9V PDO**（酷态科 CUKTECH 10 Ultra 的 C1/C2/C3 均是 PDO2=9V/3A）；若没有固定 9V，则请求第一个可用的 **PPS 9V/2A APDO**；否则保持 5V 默认。这样不需要用户态模块写 `select_pdo`。
+3. `f28ddee7fc6d`：实测发现请求固定 PDO2 的 **3A** 时，`rdo_h` 显示 `Obj Pos:2 / Operating 3000mA / Max 3000mA`，`usb/voltage_now≈8.73–8.79V`，但 `battery/current_now` 为 **负值（约 -0.9～-1.05A，电池在放电）**，且内核 `Polaris auto PDO` 日志每 20–60 秒重复（充电头在反复重协商/保护），随后掉回 `Obj Pos:0`、4.98V。于是允许 `pd_select_pdo()` 对固定 PDO 使用较低的 operating current，自动选档改为请求 **9V/2A（18W，符合 MIX 2S 额定值；RDO 的 Max Current 仍为 3A）**。当前推荐此 2A 版本。
 
 DTS 的 `mi,pd_vbus_max_limit = <9000000>` 仍把 PD VBUS 限在 9V；固定 PDO、SMB1355 并充、PMI8998 充电配置均未改动。**用户实测 PDCharge 模块无效，因此本变体把选档放进内核初始 Request 路径，直接刷内核测试即可，不必安装模块。**
 
-- Release：https://github.com/qjjer/polaris-kernel-cnb/releases/tag/v1.1.0-polaris-pps
-- 构建：CNB `cnb-pmk-1ka8qmkek`，全部阶段成功（约 9 分 57 秒）；详见 `docs/PPS-KERNEL-BUILD-REPORT.md`
-- 安装包：`polaris-lineage-22.2-kernel-sukisu-nova-susfs-pps.zip`；**无需安装 PDCharge 模块**。若之前装了 PDCharge，建议先停用以排除干扰。
+- Release：https://github.com/qjjer/polaris-kernel-cnb/releases/tag/v1.2.0-polaris-pps-2a
+- 构建：CNB `cnb-rs9-1ka8ut83b`，全部阶段成功（约 10 分 58 秒）；详见 `docs/PPS-KERNEL-BUILD-REPORT.md`
+- 安装包：`polaris-lineage-22.2-kernel-sukisu-nova-susfs-pps-2a-gf28ddee.zip`；刷后 `/proc/version` 应含 `gf28ddee7fc6d`、日期 `Sun Dec 20 05:37:57 Asia 2026`；**无需安装 PDCharge 模块**。若之前装了 PDCharge，建议先停用以排除干扰。
 - **实验性**：若充电头/PHY 仍拒绝，掉 5V 问题未必解决；MIX 2S 官方仅 QC3.0 18W，USB-A 口的 QC3 9V/2A 仍是最稳方案。
 
 ## 配套模块：Polaris NetFix
@@ -116,7 +118,7 @@ DTS 的 `mi,pd_vbus_max_limit = <9000000>` 仍把 PD VBUS 限在 9V；固定 PDO
 |---|---|
 | 内核 fork | `https://github.com/qjjer/android_kernel_xiaomi_sdm845.git` |
 | 内核分支（当前流水线，PPS 9V 变体） | `polaris-sukisu-nova-pps` |
-| fork tip commit（PPS 变体） | `3909d6d0c7dc99d540dc751164322b1ddc0bb96f` |
+| fork tip commit（PPS 变体） | `f28ddee7fc6d9b4d34efe628677804c71ea83035` |
 | 原稳定内核分支 | `polaris-sukisu-nova-susfs` @ `7663113dde0cba83874a0bf2d2cd7724ea735438` |
 | 官方基线 | `b6fde6a2f450b5bac9a3db05b3cae3aa835be608`（LineageOS `lineage-22.2`） |
 | Clang | Android prebuilt `clang-r547379`，Clang 20.0.0 / LLD 20.0.0 |
@@ -131,9 +133,10 @@ fork 的 PPS 变体分支（`polaris-sukisu-nova-pps`）在原三个提交上新
 7663113dde0c  susfs: add 4.9 inline hooks for SukiSU Nova builtin-new
 0194f9f21c97  usb: pd: raise polaris PPS APDO voltage limit to 9V
 3909d6d0c7dc  usb: pd: auto-select fixed 9V or PPS 9V/2A on polaris
+f28ddee7fc6d  usb: pd: request 2A operating current on fixed 9V PDO
 ```
 
-相对官方基线：29 个文件、+4802 / -9。
+相对官方基线：29 个文件、+4810 / -9。
 
 ## 流水线步骤
 
