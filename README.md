@@ -35,16 +35,17 @@ sha256sum -c polaris-lineage-22.2-kernel-sukisu-nova-susfs.zip.sha256
 
 安装包：`polaris-netfix-v0.1.0.zip`（见对应 Release 资产）。
 
-## 配套模块：Polaris ZRAM
+## 配套模块：Polaris SwapFile
 
-[Polaris ZRAM v0.1.2](https://github.com/qjjer/polaris-kernel-cnb/releases/tag/zram-v0.1.2) 在**每次开机时自动配置并启动 `zram0`（LZ4 + swap）**，源码见 [modules/polaris-zram](modules/polaris-zram/README.md)：
+[Polaris SwapFile v0.1.0](https://github.com/qjjer/polaris-kernel-cnb/releases/tag/swapfile-v0.1.0) 用 **swapfile + 回环设备（loop device）** 替代 ZRAM，在每次开机时自动创建/挂载并启用 swap，源码见 [modules/polaris-swapfile](modules/polaris-swapfile/README.md)：
 
-- 默认面向 **6+128 版本**：`ZRAM_SIZE_MB=2048`、`lz4`、`swappiness=100`、swap 优先级 `100`；8GB 版本可改 3072–4096；
-- 内核已内建 `CONFIG_ZRAM=y` + `CONFIG_CRYPTO_LZ4=y`，模块不需要额外 `.ko`，只负责每次启动时设置 `comp_algorithm` / `disksize`、`mkswap`、`swapon`；
-- 可在 `/data/adb/polaris-zram/config` 改容量/压缩算法/swappiness；Action 按钮会立即应用配置并显示状态/失败日志；v0.1.2 修复了 `disksize` 在 Android mksh 32 位算术下溢出为负数的问题；
-- 这是 ZRAM 模块，**不是放宽温控模块**，不会修改 CPU/GPU 频点或温控阈值。
+- **Polaris ZRAM 已下架并从此仓库移除**：本机实测 ZRAM 会导致黑屏、重启和卡死，请不要再用；先卸载旧 ZRAM 模块并重启。
+- 默认面向 **6+128 版本**：`/data/vendor/swap/swapfile`、`SWAPFILE_MB=4096`、`SWAPPINESS=100`、`SWAP_PRIORITY=100`；可改 2048/3072 或其它路径/大小；
+- 流程：`fallocate` 创建文件（失败回退 `dd`）→ 找空闲 loop → `losetup /dev/block/loopN swapfile` → `mkswap /dev/block/loopN` → `swapon -p 100 /dev/block/loopN`；**不是直接对普通文件 `swapon`**；
+- `service.sh` 在 late_start 自动执行，`boot-completed.sh` 重设 swappiness，**Action** 可立即应用并显示状态/失败日志；
+- 这是内存扩展模块，不会修改 CPU/GPU 频点或温控阈值；swapfile 会占用真实存储空间并带来闪存写入。
 
-安装包：`polaris-zram-v0.1.2.zip`（见对应 Release 资产）。
+安装包：`polaris-swapfile-v0.1.0.zip`（见对应 Release 资产）。
 
 ## 特性
 
@@ -75,7 +76,7 @@ sha256sum -c polaris-lineage-22.2-kernel-sukisu-nova-susfs.zip.sha256
 │   ├── 06_package_anykernel3.sh   # 修改并校验 AnyKernel3 配置、打包、生成 sha256
 │   └── patches/                   # 与 fork 三个内核提交等价的补丁（审计/重放用）
 ├── modules/polaris-netfix/        # 重启后无网诊断 + WiFi/飞行模式分阶段恢复模块
-├── modules/polaris-zram/          # 每次开机自动配置/启动 zram0（LZ4 swap）模块
+├── modules/polaris-swapfile/      # 每次开机自动创建/回环挂载/启用 swapfile 模块
 └── docs/
     ├── BUILD-REPORT.md            # 本次成功构建的完整记录与校验结果
     └── BUILD-LOG-EXCERPT.md       # CNB 阶段状态与关键日志摘录

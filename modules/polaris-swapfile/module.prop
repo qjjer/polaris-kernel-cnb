@@ -1,0 +1,6 @@
+id=polaris-swapfile
+name=Polaris SwapFile
+version=v0.1.0
+versionCode=1
+author=qjjer
+description=Use a swapfile instead of ZRAM on Xiaomi MIX 2S (polaris); 6+128 default 4096 MB, auto-enabled at boot.
