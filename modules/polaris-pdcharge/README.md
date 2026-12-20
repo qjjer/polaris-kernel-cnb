@@ -24,13 +24,13 @@
 2. 读 `pdo_h` 并把 PDO 列表写入日志；
 3. 如果 `ENABLE=1`，通过 `select_pdo` 请求配置好的 PDO：
    - `MODE=fixed`（默认）：请求固定 PDO，例如 `PDO_INDEX=2` = **9V/3A**；
-   - `MODE=pps`：请求 PPS APDO，例如 `PDO_INDEX=6` + `PPS_UV=5800000`、`PPS_UA=2800000`。
+   - `MODE=pps`：请求 PPS APDO，例如 `PDO_INDEX=6` + `PPS_UV=9000000`、`PPS_UA=2000000`（9V/2A = 18W）。
 4. 写完后读 `rdo_h` 和 `usb/voltage_now` 记录结果；失败会隔 `RETRY_SECONDS` 再试。
 
 **不会修改内核、不会新增 PD 协议、不会强制超过内核安全上限。** 当前内核里：
 
 - 固定 PDO 最高 **9V**（`mi,pd_vbus_max_limit = <9000000>`）；
-- PPS APDO 请求被 `MAX_ALLOWED_APDO_UV` 限制为 **5.8V**；
+- PPS APDO 请求在原始 `v1.0.0` 内核里被 `MAX_ALLOWED_APDO_UV` 限制为 **5.8V**；新的 **`v1.1.0-polaris-pps`** 内核把该上限提高到 **9V**（仍受 `mi,pd_vbus_max_limit = 9V` 限制）。本模块 v0.1.1 默认按 PPS 9V/2A 请求，在旧内核上内核会自动夹回 5.8V。
 - 真正的协议握手仍由内核 `policy_engine.c` + `qpnp-pdphy` + 充电头完成。
 
 ## 酷态科 10 号超级电能充 Ultra（AD1204U）PDO 对应
@@ -46,7 +46,7 @@
 所以：
 
 - 默认 `MODE=fixed`、`PDO_INDEX=2` 对 CUKTECH 的 C1/C2/C3 都是请求 **9V 固定档**；
-- 想试 PPS：C1/C2 用 `MODE=pps`、`PDO_INDEX=6`（5–11V/5A）或 `7`（5–20V/5A）；C3 用 `PDO_INDEX=5`。内核只会把目标夹到 5.8V，所以 5V/11V 的 PPS 都能请求到 5.8V 档。
+- 想试 PPS：C1/C2 用 `MODE=pps`、`PDO_INDEX=6`（5–11V/5A）或 `7`（5–20V/5A）；C3 用 `PDO_INDEX=5`。配合 `v1.1.0-polaris-pps` 内核可请求 9V/2A；旧 `v1.0.0` 内核只能到 5.8V 档。
 
 ## 安装
 
@@ -68,8 +68,8 @@ su -c 'sh /data/adb/modules/polaris-pdcharge/bin/pdcharge.sh status'
 ENABLE=1          # 0 = 只观察记录，不写 select_pdo
 MODE=fixed        # fixed 或 pps
 PDO_INDEX=2       # 1-7，按 pdo_h 的实际编号
-PPS_UV=5800000    # 仅 MODE=pps；内核会夹到 5.8V
-PPS_UA=2800000    # 仅 MODE=pps；不能超过 APDO 最大电流
+PPS_UV=9000000    # 仅 MODE=pps；需要 v1.1.0-polaris-pps 内核，旧内核自动夹到 5.8V
+PPS_UA=2000000    # 仅 MODE=pps；9V/2A=18W；不能超过 APDO 最大电流
 POLL_SECONDS=1
 RETRY_SECONDS=5
 ```
@@ -104,7 +104,7 @@ Action 或 `status` 输出：
 
 - **实验性**：不保证能修复“握上协议就掉 5V”；它只能主动请求一个充电头声明支持的 PDO。
 - 不实现 PD/PPS 协议本身；不能超过 PMI8998/SMB1355 与内核限制。MIX 2S 官方只标 QC3.0 18W，不要指望 CUKTECH 的 100W/120W。
-- `MODE=pps` 目前最高只能请求 5.8V；要 PPS 9V 需要重编内核改 `MAX_ALLOWED_APDO_UV`，不是本模块能做的。
+- 原始 `v1.0.0` 内核的 PPS 上限为 5.8V；要 PPS 9V 请刷 `v1.1.0-polaris-pps` 内核（把 `MAX_ALLOWED_APDO_UV` 提到 9V，固定 PDO 9V 上限不变）。这是内核改动，不是本模块能单独完成的。
 - 若请求 9V 后充电头异响、断电或手机异常发热，立即拔掉并在管理器里停用本模块；优先使用 USB-A 口 QC3。
 
 ## 卸载

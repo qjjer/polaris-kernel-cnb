@@ -7,7 +7,9 @@
 ENABLE=1
 
 # fixed = request a fixed PDO (default: PDO 2 = 9V/3A on CUKTECH 10 Ultra C1/C2/C3).
-# pps   = request a PPS APDO with PPS_UV / PPS_UA (kernel currently clamps APDO to 5.8V).
+# pps   = request a PPS APDO with PPS_UV / PPS_UA. PPS 9V requires the
+#         polaris PPS kernel variant (v1.1.0-polaris-pps); the stock v1.0.0
+#         kernel clamps APDO requests to 5.8V.
 MODE=fixed
 
 # PDO number as printed by /sys/class/usbpd/usbpd0/pdo_h (1-based).
@@ -16,9 +18,11 @@ MODE=fixed
 #   C3:    PDO2=9V/3A, PDO5=PPS 5-11V/3A
 PDO_INDEX=2
 
-# PPS request values (only used when MODE=pps). Kernel MAX_ALLOWED_APDO_UV is 5.8V.
-PPS_UV=5800000
-PPS_UA=2800000
+# PPS request values (only used when MODE=pps).
+# 9V/2A = 18W matches the MIX 2S QC3 rating; PPS 9V requires the PPS kernel.
+# On the stock v1.0.0 kernel the request is clamped to 5.8V automatically.
+PPS_UV=9000000
+PPS_UA=2000000
 
 # Poll interval for charger/PD state, in seconds.
 POLL_SECONDS=1

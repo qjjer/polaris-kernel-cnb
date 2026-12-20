@@ -1,12 +1,13 @@
 #!/system/bin/sh
-# Polaris PDCharge v0.1.0 - experimental PD/PPS PDO selector for LineageOS polaris.
+# Polaris PDCharge v0.1.1 - experimental PD/PPS PDO selector for LineageOS polaris.
 #
 # The kernel already has PD 3.0 / PPS policy (drivers/usb/pd/policy_engine.c) and
 # exposes /sys/class/usbpd/usbpd0/select_pdo. This userspace helper watches the
 # PD contract and asks the kernel to select a fixed 9V PDO (or a PPS APDO).
 #
 # It does NOT implement the PD protocol itself and cannot exceed the kernel's
-# limits: MAX_ALLOWED_APDO_UV is 5.8V and fixed PDOs are capped at 9V.
+# limits: on the stock v1.0.0 kernel MAX_ALLOWED_APDO_UV is 5.8V; the PPS
+# kernel variant raises it to 9V. Fixed PDOs are capped at 9V on both.
 
 set -u
 umask 077
@@ -35,8 +36,8 @@ PIDFILE="$STATE_DIR/daemon.pid"
 ENABLE=1
 MODE=fixed
 PDO_INDEX=2
-PPS_UV=5800000
-PPS_UA=2800000
+PPS_UV=9000000
+PPS_UA=2000000
 POLL_SECONDS=1
 RETRY_SECONDS=5
 MAX_LOG_BYTES=262144
@@ -59,8 +60,8 @@ case "$MODE" in fixed|pps) ;; *) MODE=fixed ;; esac
 case "$PDO_INDEX" in ''|*[!0-9]*) PDO_INDEX=2 ;; esac
 if [ "$PDO_INDEX" -lt 1 ]; then PDO_INDEX=1; fi
 if [ "$PDO_INDEX" -gt 7 ]; then PDO_INDEX=7; fi
-case "$PPS_UV" in ''|*[!0-9]*) PPS_UV=5800000 ;; esac
-case "$PPS_UA" in ''|*[!0-9]*) PPS_UA=2800000 ;; esac
+case "$PPS_UV" in ''|*[!0-9]*) PPS_UV=9000000 ;; esac
+case "$PPS_UA" in ''|*[!0-9]*) PPS_UA=2000000 ;; esac
 case "$POLL_SECONDS" in ''|*[!0-9]*) POLL_SECONDS=1 ;; esac
 if [ "$POLL_SECONDS" -lt 1 ]; then POLL_SECONDS=1; fi
 case "$RETRY_SECONDS" in ''|*[!0-9]*) RETRY_SECONDS=5 ;; esac
