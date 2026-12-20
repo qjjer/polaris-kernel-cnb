@@ -2,6 +2,8 @@
 
 面向 **小米 MIX 2S（polaris）/ LineageOS 22.2** 的 **实验性 PD/PPS 选档模块**（SukiSU/KernelSU）。
 
+> **2026-12-20 更新：** 用户实测本模块 v0.1.0 未能解决 CUKTECH 10 Ultra 握手后掉 5V 的问题。现在优先使用 **`v1.1.0-polaris-pps` 自动选档内核**：内核在首次 Request 前会自动选择固定 9V 或 PPS 9V/2A，**不需要安装本模块**。本模块保留作为诊断/手动选档工具；测试新内核时请先停用本模块，避免它写入 `select_pdo` 干扰。
+
 它参考了 FreePPS 的思路，但**不是 FreePPS 的移植**：FreePPS 主要面向 MIUI/HyperOS，依赖 `qcom-battery/pd_verifed`、`xm_power` 等小米私有节点，并且只负责“解锁/伪造验证状态”，并不实现 PD/PPS 协议。LineageOS 的 polaris 内核没有导出这些节点，所以 FreePPS 无法直接使用。
 
 本模块改用这颗 4.9 内核**已经存在**的 PD 3.0/PPS 策略引擎和用户态接口：

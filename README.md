@@ -15,7 +15,7 @@
 | 产物 | 大小 | SHA-256 |
 |---|---:|---|
 | `polaris-lineage-22.2-kernel-sukisu-nova-susfs.zip` | 19,436,474 bytes | `91799eb954b4c974678165091bdca48281e53cdd89f44a7ab3a8a78ca5f552f9` |
-| `polaris-lineage-22.2-kernel-sukisu-nova-susfs-pps.zip`（PPS 9V 变体） | 19,435,842 bytes | `286e4a6dba598de25e31b2b4573516dbe222353e4da52a7553aa82e725cd2961` |
+| `polaris-lineage-22.2-kernel-sukisu-nova-susfs-pps.zip`（PPS 9V 变体，自动选档） | 19,437,320 bytes | `903d6f9579e58cf0b296dcb32dc24e8a404e3175aad0163069de20133fba279f` |
 
 下载后校验：
 
@@ -25,13 +25,18 @@ sha256sum -c polaris-lineage-22.2-kernel-sukisu-nova-susfs.zip.sha256
 
 **刷入提醒：** 先用橙狐（OrangeFox）备份当前 `boot` 分区；ZIP 刷入的是 boot 分区内核。刷机风险自负。
 
-## PPS 9V 内核变体（配合 Polaris PDCharge）
+## PPS 9V 内核变体（自动选档，不依赖模块）
 
-在原 `v1.0.0` 内核基础上新增一个提交 `0194f9f21c97`（分支 `polaris-sukisu-nova-pps`）：把 `drivers/usb/pd/policy_engine.c` 的 `MAX_ALLOWED_APDO_UV` 从 5.8V 提高到 9V，允许用户态通过 `/sys/class/usbpd/usbpd0/select_pdo` 请求 **PPS 9V/2A（18W）**；DTS 的 `mi,pd_vbus_max_limit = <9000000>` 仍把 PD VBUS 限在 9V。固定 PDO、SMB1355 并充、PMI8998 充电配置均未改动。
+在原 `v1.0.0` 内核基础上，分支 `polaris-sukisu-nova-pps` 增加了两个提交：
+
+1. `0194f9f21c97`：把 `drivers/usb/pd/policy_engine.c` 的 `MAX_ALLOWED_APDO_UV` 从 5.8V 提高到 9V；
+2. `3909d6d0c7dc`：在首次 `Source_Capabilities` 评估后自动选档——优先请求 **固定 9V PDO**（酷态科 CUKTECH 10 Ultra 的 C1/C2/C3 均是 PDO2=9V/3A）；若没有固定 9V，则请求第一个可用的 **PPS 9V/2A APDO**；否则保持 5V 默认。这样不需要用户态模块写 `select_pdo`。
+
+DTS 的 `mi,pd_vbus_max_limit = <9000000>` 仍把 PD VBUS 限在 9V；固定 PDO、SMB1355 并充、PMI8998 充电配置均未改动。**用户实测 PDCharge 模块无效，因此本变体把选档放进内核初始 Request 路径，直接刷内核测试即可，不必安装模块。**
 
 - Release：https://github.com/qjjer/polaris-kernel-cnb/releases/tag/v1.1.0-polaris-pps
-- 构建：CNB `cnb-6us-1ka8poj4a`，全部阶段成功（约 10 分 14 秒）；详见 `docs/PPS-KERNEL-BUILD-REPORT.md`
-- 安装包：`polaris-lineage-22.2-kernel-sukisu-nova-susfs-pps.zip`，配套 **Polaris PDCharge v0.1.1**（`MODE=pps` 默认 9V/2A）
+- 构建：CNB `cnb-pmk-1ka8qmkek`，全部阶段成功（约 9 分 57 秒）；详见 `docs/PPS-KERNEL-BUILD-REPORT.md`
+- 安装包：`polaris-lineage-22.2-kernel-sukisu-nova-susfs-pps.zip`；**无需安装 PDCharge 模块**。若之前装了 PDCharge，建议先停用以排除干扰。
 - **实验性**：若充电头/PHY 仍拒绝，掉 5V 问题未必解决；MIX 2S 官方仅 QC3.0 18W，USB-A 口的 QC3 9V/2A 仍是最稳方案。
 
 ## 配套模块：Polaris NetFix
@@ -59,7 +64,7 @@ sha256sum -c polaris-lineage-22.2-kernel-sukisu-nova-susfs.zip.sha256
 
 ## 配套模块：Polaris PDCharge（实验性）
 
-[Polaris PDCharge v0.1.1](https://github.com/qjjer/polaris-kernel-cnb/releases/tag/pdcharge-v0.1.1) 是针对“充电头 PD 握手后掉 5V”的 **实验性 PD/PPS 选档模块**，源码见 [modules/polaris-pdcharge](modules/polaris-pdcharge/README.md)：
+[Polaris PDCharge v0.1.1](https://github.com/qjjer/polaris-kernel-cnb/releases/tag/pdcharge-v0.1.1) 是针对“充电头 PD 握手后掉 5V”的 **实验性 PD/PPS 选档模块**，源码见 [modules/polaris-pdcharge](modules/polaris-pdcharge/README.md)。**用户实测该模块 v0.1.0 无效；现在推荐直接刷上面的自动选档内核，本模块仅保留作为观察/手动选档工具：**
 
 - 不移植 FreePPS（FreePPS 依赖 MIUI/HyperOS 的 `qcom-battery/pd_verifed`、`xm_power` 私有节点，LineageOS 上不存在）；改用本内核已有的 `drivers/usb/pd/policy_engine.c` + `/sys/class/usbpd/usbpd0/select_pdo`；
 - 默认 `MODE=fixed`、`PDO_INDEX=2`：对酷态科 10 Ultra 的 C1/C2/C3 请求 **固定 9V/3A PDO**；也可 `MODE=pps` + `PDO_INDEX=6` 请求 PPS 9V/2A（需搭配上面的 PPS 9V 内核变体；旧 v1.0.0 内核自动夹到 5.8V）；
@@ -111,7 +116,7 @@ sha256sum -c polaris-lineage-22.2-kernel-sukisu-nova-susfs.zip.sha256
 |---|---|
 | 内核 fork | `https://github.com/qjjer/android_kernel_xiaomi_sdm845.git` |
 | 内核分支（当前流水线，PPS 9V 变体） | `polaris-sukisu-nova-pps` |
-| fork tip commit（PPS 变体） | `0194f9f21c970be71580eb93748bec3b7dd73457` |
+| fork tip commit（PPS 变体） | `3909d6d0c7dc99d540dc751164322b1ddc0bb96f` |
 | 原稳定内核分支 | `polaris-sukisu-nova-susfs` @ `7663113dde0cba83874a0bf2d2cd7724ea735438` |
 | 官方基线 | `b6fde6a2f450b5bac9a3db05b3cae3aa835be608`（LineageOS `lineage-22.2`） |
 | Clang | Android prebuilt `clang-r547379`，Clang 20.0.0 / LLD 20.0.0 |
@@ -125,9 +130,10 @@ fork 的 PPS 变体分支（`polaris-sukisu-nova-pps`）在原三个提交上新
 8bd879999d9c  susfs: import v2.4.0 core and 4.9 compatibility
 7663113dde0c  susfs: add 4.9 inline hooks for SukiSU Nova builtin-new
 0194f9f21c97  usb: pd: raise polaris PPS APDO voltage limit to 9V
+3909d6d0c7dc  usb: pd: auto-select fixed 9V or PPS 9V/2A on polaris
 ```
 
-相对官方基线：29 个文件、+4715 / -9。
+相对官方基线：29 个文件、+4802 / -9。
 
 ## 流水线步骤
 

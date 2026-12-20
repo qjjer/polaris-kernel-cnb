@@ -11,7 +11,7 @@ main:
         KERNEL_REPO: "https://github.com/qjjer/android_kernel_xiaomi_sdm845.git"
         KERNEL_BRANCH: "polaris-sukisu-nova-pps"
         KERNEL_BASE_COMMIT: "b6fde6a2f450b5bac9a3db05b3cae3aa835be608"
-        KERNEL_TARGET_COMMIT: "0194f9f21c970be71580eb93748bec3b7dd73457"
+        KERNEL_TARGET_COMMIT: "3909d6d0c7dc99d540dc751164322b1ddc0bb96f"
         KSU_REPO: "https://github.com/SukiSU-Nova/SukiSU-Nova.git"
         KSU_COMMIT: "5a3ec4145059ed2c4f22c70a16a28a616e104c33"
         ANYKERNEL3_REPO: "https://github.com/osm0sis/AnyKernel3.git"
