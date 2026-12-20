@@ -47,6 +47,17 @@ sha256sum -c polaris-lineage-22.2-kernel-sukisu-nova-susfs.zip.sha256
 
 安装包：`polaris-swapfile-v0.1.0.zip`（见对应 Release 资产）。
 
+## 配套模块：Polaris PDCharge（实验性）
+
+[Polaris PDCharge v0.1.0](https://github.com/qjjer/polaris-kernel-cnb/releases/tag/pdcharge-v0.1.0) 是针对“充电头 PD 握手后掉 5V”的 **实验性 PD/PPS 选档模块**，源码见 [modules/polaris-pdcharge](modules/polaris-pdcharge/README.md)：
+
+- 不移植 FreePPS（FreePPS 依赖 MIUI/HyperOS 的 `qcom-battery/pd_verifed`、`xm_power` 私有节点，LineageOS 上不存在）；改用本内核已有的 `drivers/usb/pd/policy_engine.c` + `/sys/class/usbpd/usbpd0/select_pdo`；
+- 默认 `MODE=fixed`、`PDO_INDEX=2`：对酷态科 10 Ultra 的 C1/C2/C3 请求 **固定 9V/3A PDO**；也可 `MODE=pps` + `PDO_INDEX=6` 请求 PPS（内核当前把 APDO 限到 5.8V）；
+- 会记录 `pdo_h`、`rdo_h`、`contract`、`voltage_now`；失败重试；`ENABLE=0` 可只观察不写；
+- **不实现 PD/PPS 协议，不保证修复握手掉 5V**；MIX 2S 官方只标 QC3.0 18W，优先建议用酷态科 USB-A 口 QC3 9V/2A。要 PPS 9V 需另行重编内核提高 `MAX_ALLOWED_APDO_UV`。
+
+安装包：`polaris-pdcharge-v0.1.0.zip`（见对应 Release 资产）。
+
 ## 特性
 
 - **设备**：Xiaomi MIX 2S，代号 `polaris`（sdm845）
@@ -77,6 +88,7 @@ sha256sum -c polaris-lineage-22.2-kernel-sukisu-nova-susfs.zip.sha256
 │   └── patches/                   # 与 fork 三个内核提交等价的补丁（审计/重放用）
 ├── modules/polaris-netfix/        # 重启后无网诊断 + WiFi/飞行模式分阶段恢复模块
 ├── modules/polaris-swapfile/      # 每次开机自动创建/回环挂载/启用 swapfile 模块
+├── modules/polaris-pdcharge/      # 实验性 PD/PPS PDO 选档模块（usbpd0/select_pdo）
 └── docs/
     ├── BUILD-REPORT.md            # 本次成功构建的完整记录与校验结果
     └── BUILD-LOG-EXCERPT.md       # CNB 阶段状态与关键日志摘录

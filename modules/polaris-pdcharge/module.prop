@@ -1,0 +1,6 @@
+id=polaris-pdcharge
+name=Polaris PDCharge
+version=v0.1.0
+versionCode=1
+author=qjjer
+description=Experimental PD/PPS PDO selector for LineageOS polaris: watches usbpd0 and requests a fixed 9V or PPS PDO through the kernel select_pdo interface.

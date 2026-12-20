@@ -1,0 +1,30 @@
+# Polaris PDCharge configuration.
+# Copied to /data/adb/polaris-pdcharge/config on first run.
+# Reboot (or restart the module/daemon) after editing.
+
+# 1 = actively write usbpd0/select_pdo after PD contract is established.
+# 0 = observe only; dump PDO/RDO/contract into the log and never request a PDO.
+ENABLE=1
+
+# fixed = request a fixed PDO (default: PDO 2 = 9V/3A on CUKTECH 10 Ultra C1/C2/C3).
+# pps   = request a PPS APDO with PPS_UV / PPS_UA (kernel currently clamps APDO to 5.8V).
+MODE=fixed
+
+# PDO number as printed by /sys/class/usbpd/usbpd0/pdo_h (1-based).
+# CUKTECH 10 Ultra:
+#   C1/C2: PDO2=9V/3A, PDO6=PPS 5-11V/5A, PDO7=PPS 5-20V/5A
+#   C3:    PDO2=9V/3A, PDO5=PPS 5-11V/3A
+PDO_INDEX=2
+
+# PPS request values (only used when MODE=pps). Kernel MAX_ALLOWED_APDO_UV is 5.8V.
+PPS_UV=5800000
+PPS_UA=2800000
+
+# Poll interval for charger/PD state, in seconds.
+POLL_SECONDS=1
+
+# Minimum seconds between retries after a select_pdo failure.
+RETRY_SECONDS=5
+
+# Rotate pdwatch.log when it grows beyond this many bytes.
+MAX_LOG_BYTES=262144
